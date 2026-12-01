@@ -145,7 +145,7 @@ export const App = () => {
     );
     try {
       await navigator.clipboard.writeText(line);
-      showToast('Result copied. Paste it in the comments.');
+      showToast('Result copied. Paste it as a reply in the score thread.');
     } catch {
       showToast(line);
     }

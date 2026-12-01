@@ -5,6 +5,7 @@ import {
   themeFor,
   todayUtc,
 } from '../../shared/onefare';
+import { USER_ACTIONS_APPROVED } from './config';
 import { claim, release } from './store';
 
 const postTitle = (date: string): string => {
@@ -18,9 +19,13 @@ const postClaimKey = (date: string): string => `postclaim:${date}`;
 const stickyKey = (postId: string): string => `sticky:${postId}`;
 const stickyClaimKey = (postId: string): string => `stickyclaim:${postId}`;
 
-const STICKY_TEXT =
-  'Scores go here. Tap “Post my result” on your receipt to add yours as a reply. ' +
-  'Routes are hidden behind spoiler tags, so open them only after you have played.';
+// Until Reddit approves the app, players only get Copy result on the receipt, so the
+// pinned comment must not point them at a Post my result button they cannot see.
+const STICKY_TEXT = USER_ACTIONS_APPROVED
+  ? 'Scores go here. Tap “Post my result” on your receipt to add yours as a reply. ' +
+    'Routes are hidden behind spoiler tags, so open them only after you have played.'
+  : 'Scores go here. Tap “Copy result” on your receipt and paste it as a reply to this comment. ' +
+    'If you share your route, wrap it in spoiler tags, like `>!A → C!<`, so nobody still driving gets spoiled.';
 
 // Reddit asks for score comments to live under one stickied comment, so the main thread
 // stays free for real discussion. Returns that comment's id, creating it once per post.

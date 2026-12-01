@@ -117,7 +117,10 @@ export const Receipt = ({
     return fare === undefined ? [] : [fare];
   });
 
-  let crowd = 'First driver on the road today.';
+  const isToday = puzzle.date === todayUtc();
+  let crowd = isToday
+    ? 'First driver on the road today.'
+    : 'First driver to finish this city.';
   if (stats.players > 1) {
     crowd =
       rating === 'perfect'
