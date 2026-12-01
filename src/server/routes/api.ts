@@ -119,7 +119,11 @@ api.post('/comment', async (c) => {
         const threadId = await ensureScoreThread(postId);
         await reddit.submitComment({
           id: threadId,
-          text: commentText(generatePuzzle(date), shift.result),
+          text: commentText(
+            generatePuzzle(date),
+            shift.result,
+            shift.streak.current
+          ),
           runAs: 'USER',
         });
       } catch (error) {

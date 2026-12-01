@@ -329,15 +329,31 @@ export const RATING_LABEL: Record<Rating, string> = {
   rough: 'Rough night',
 };
 
-// One line a player can paste into the comments.
+// A ten-slot meter of earnings against the best shift, readable at a glance in a comment.
+// Only a perfect shift fills every slot, and any paid fare shows at least one.
+export const shareMeter = (earnings: number, bestEarnings: number): string => {
+  const slots = 10;
+  let filled =
+    bestEarnings <= 0 || earnings >= bestEarnings
+      ? slots
+      : Math.min(slots - 1, Math.round((earnings / bestEarnings) * slots));
+  if (earnings > 0) filled = Math.max(1, filled);
+  return '▰'.repeat(filled) + '▱'.repeat(slots - filled);
+};
+
+// One line a player can paste into the comments. It never gives the route away.
 export const shareLine = (
   date: string,
   earnings: number,
   bestEarnings: number,
   fuelUsed: number,
-  fuel: number
-): string =>
-  `One Fare #${puzzleNumber(date)}: $${earnings} of $${bestEarnings}, ${fuelUsed}/${fuel} fuel`;
+  fuel: number,
+  streak = 0
+): string => {
+  const rating = RATING_LABEL[rate(earnings, bestEarnings)];
+  const line = `One Fare #${puzzleNumber(date)} · ${rating} · $${earnings} of $${bestEarnings} ${shareMeter(earnings, bestEarnings)} · ${fuelUsed}/${fuel} fuel`;
+  return streak >= 2 ? `${line} · ${streak}-day streak` : line;
+};
 
 // Minutes until the next UTC day starts, which is when the next city is posted.
 export const minutesToNextCity = (now: Date = new Date()): number => {
@@ -358,13 +374,18 @@ export const formatCountdown = (minutes: number): string => {
 
 // The comment a player can choose to post. The route sits behind Reddit spoiler tags
 // so the thread can argue lines without ruining the puzzle for people still playing.
-export const commentText = (puzzle: Puzzle, result: PlanResult): string => {
+export const commentText = (
+  puzzle: Puzzle,
+  result: PlanResult,
+  streak = 0
+): string => {
   const line = shareLine(
     puzzle.date,
     result.earnings,
     puzzle.best.earnings,
     result.fuelUsed,
-    puzzle.fuel
+    puzzle.fuel,
+    streak
   );
   if (result.completed.length === 0) return line;
   const route = result.completed.map(fareLetter).join(' → ');

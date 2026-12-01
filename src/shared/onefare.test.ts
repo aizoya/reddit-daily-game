@@ -129,8 +129,26 @@ test('dates, numbering and post data', async () => {
   assert.equal(m.fareLetter(7), 'G');
   assert.equal(
     m.shareLine('2026-11-16', 41, 46, 22, 26),
-    'One Fare #2: $41 of $46, 22/26 fuel'
+    'One Fare #2 · Solid shift · $41 of $46 ▰▰▰▰▰▰▰▰▰▱ · 22/26 fuel'
   );
+  assert.equal(
+    m.shareLine('2026-11-16', 46, 46, 22, 26, 3),
+    'One Fare #2 · Perfect shift · $46 of $46 ▰▰▰▰▰▰▰▰▰▰ · 22/26 fuel · 3-day streak'
+  );
+  // A streak of one is not worth announcing.
+  assert.ok(!m.shareLine('2026-11-16', 46, 46, 22, 26, 1).includes('streak'));
+});
+
+test('the share meter fills only for a perfect shift', async () => {
+  const m = await import('./onefare.ts');
+  const meter = (filled: number): string =>
+    '▰'.repeat(filled) + '▱'.repeat(10 - filled);
+  assert.equal(m.shareMeter(0, 50), meter(0));
+  assert.equal(m.shareMeter(1, 50), meter(1));
+  assert.equal(m.shareMeter(25, 50), meter(5));
+  assert.equal(m.shareMeter(49, 50), meter(9));
+  assert.equal(m.shareMeter(50, 50), meter(10));
+  assert.equal(m.shareMeter(0, 0), meter(10));
 });
 
 test('countdown to the next city', async () => {
@@ -149,8 +167,10 @@ test('comment text hides the route behind spoiler tags', async () => {
   const result = m.evaluatePlan(puzzle, [1, 3]);
   assert.equal(
     m.commentText(puzzle, result),
-    `One Fare #1: $${result.earnings} of $${puzzle.best.earnings}, ${result.fuelUsed}/${puzzle.fuel} fuel\n\nMy route: >!A → C!<`
+    `${m.shareLine(puzzle.date, result.earnings, puzzle.best.earnings, result.fuelUsed, puzzle.fuel)}\n\nMy route: >!A → C!<`
   );
+  assert.ok(m.commentText(puzzle, result).startsWith('One Fare #1 · '));
+  assert.ok(m.commentText(puzzle, result, 4).includes('4-day streak'));
   const empty = m.evaluatePlan(puzzle, []);
   assert.ok(!m.commentText(puzzle, empty).includes('>!'));
 });

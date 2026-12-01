@@ -141,7 +141,8 @@ export const App = () => {
       shift.result.earnings,
       puzzle.best.earnings,
       shift.result.fuelUsed,
-      puzzle.fuel
+      puzzle.fuel,
+      shift.saved ? shift.streak.current : 0
     );
     try {
       await navigator.clipboard.writeText(line);
