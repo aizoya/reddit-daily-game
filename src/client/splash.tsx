@@ -29,7 +29,7 @@ export const Splash = () => {
       line += ` Streak: ${shift.streak.current} days.`;
     }
   } else if (players > 1) {
-    line += ` ${players} drivers have clocked out today.`;
+    line += ` ${players} drivers have ${date === todayUtc() ? 'clocked out today' : 'driven this city'}.`;
   }
   return (
     <main className="flex h-full items-center justify-center gap-4 p-4 portrait:flex-col portrait:gap-5">
