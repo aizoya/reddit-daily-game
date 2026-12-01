@@ -91,7 +91,7 @@ const FareMarks = ({ fare, step, dimmed, onPick }: FareMarksProps) => {
         {letter}
       </text>
       {step !== undefined ? (
-        <g>
+        <g className="pop">
           <circle cx={px + 26} cy={py - 26} r={17} fill="#ffc233" />
           <text
             x={px + 26}

@@ -39,7 +39,7 @@ const FuelGauge = ({ used, total }: { used: number; total: number }) => (
     {Array.from({ length: total }, (_, index) => (
       <span
         key={index}
-        className={`flex-1 rounded-[2px] ${index < total - used ? 'bg-cab' : 'bg-line'}`}
+        className={`flex-1 rounded-[2px] transition-colors duration-300 ${index < total - used ? 'bg-cab' : 'bg-line'}`}
       />
     ))}
   </div>
@@ -61,9 +61,13 @@ const FareChip = ({ fare, step, cost, blocked, onPick }: FareChipProps) => {
       onClick={() => onPick(fare.id)}
       aria-pressed={picked}
       aria-label={`Fare ${fareLetter(fare.id)}, pays $${fare.payout}, ${
-        picked ? `stop ${step}` : `${cost} fuel from here`
+        picked
+          ? `stop ${step}`
+          : blocked
+            ? `needs ${cost} fuel, not enough left`
+            : `${cost} fuel from here`
       }. Pickup at column ${fare.pickup.x + 1}, row ${fare.pickup.y + 1}. Drop-off at column ${fare.dropoff.x + 1}, row ${fare.dropoff.y + 1}.`}
-      className={`flex h-12 items-center gap-1.5 rounded-xl border px-1.5 text-left transition-opacity ${
+      className={`flex h-12 items-center gap-1.5 rounded-xl border px-1.5 text-left transition duration-150 active:scale-95 ${
         picked ? 'border-cab bg-block' : 'border-line bg-asphalt'
       } ${blocked ? 'opacity-40' : ''}`}
     >
@@ -88,6 +92,7 @@ const FareChip = ({ fare, step, cost, blocked, onPick }: FareChipProps) => {
 export const App = () => {
   const {
     date,
+    status,
     shift,
     username,
     subreddit,
@@ -114,6 +119,19 @@ export const App = () => {
       )
       .map((fare) => fare.id)
   );
+
+  const outOfFares =
+    order.length > 0 &&
+    puzzle.fares.every((fare) => order.includes(fare.id) || blocked.has(fare.id));
+  let hint = `${puzzle.theme.blurb} Tap fares in the order you would drive them: circle is the pickup, square is the drop-off. A fare only pays if you have the fuel to finish it.`;
+  if (outOfFares) {
+    hint = `No other fare fits in the tank. End the shift to bank $${live.earnings}, or tap a fare to drop it and try another line.`;
+  } else if (order.length > 0) {
+    hint = `${order.length} ${order.length === 1 ? 'fare' : 'fares'} planned. Tap a fare again to drop it. You get one scored shift per city, so End shift is final.`;
+  }
+  if (status === 'offline') {
+    hint = `Can't reach Reddit right now. You can plan your route; End shift saves it once you are back online.`;
+  }
 
   const pick = (id: number): void => {
     if (order.includes(id)) {
@@ -216,10 +234,8 @@ export const App = () => {
   return (
     <main className="mx-auto flex h-full max-w-md flex-col gap-2 p-3">
       {header}
-      <p className="min-h-16 text-[13px] leading-4 text-mute">
-        {order.length === 0
-          ? `${puzzle.theme.blurb} Tap fares in the order you would drive them: circle is the pickup, square is the drop-off. A fare only pays if you have the fuel to finish it.`
-          : `${order.length} ${order.length === 1 ? 'fare' : 'fares'} planned. Tap a fare again to drop it. You get one scored shift per city, so End shift is final.`}
+      <p className="min-h-16 text-[13px] leading-4 text-mute" aria-live="polite">
+        {hint}
       </p>
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <div className="aspect-square h-full max-w-full">
@@ -238,7 +254,13 @@ export const App = () => {
           {puzzle.fuel}
         </p>
         <p className="text-[13px] text-mute">
-          Earned <span className="text-lg font-bold text-cab">${live.earnings}</span>
+          Earned{' '}
+          <span
+            key={live.earnings}
+            className="pop inline-block text-lg font-bold text-cab"
+          >
+            ${live.earnings}
+          </span>
         </p>
       </div>
       <FuelGauge used={live.fuelUsed} total={puzzle.fuel} />
@@ -256,23 +278,31 @@ export const App = () => {
             />
           );
         })}
+      </div>
+      <div className="flex shrink-0 gap-2">
         <button
           type="button"
           onClick={() => setOrder([])}
-          disabled={order.length === 0}
-          className="h-12 rounded-xl border border-line text-sm font-semibold text-mute disabled:opacity-40"
+          disabled={order.length === 0 || submitting}
+          className="h-12 w-20 shrink-0 rounded-full border border-line text-sm font-semibold text-mute transition active:scale-95 disabled:opacity-40"
         >
           Clear
         </button>
+        <button
+          type="button"
+          onClick={() => void endShift()}
+          disabled={order.length === 0 || submitting}
+          className={`h-12 flex-1 rounded-full bg-cab text-base font-extrabold text-ink transition active:scale-[0.98] active:bg-cab-deep disabled:opacity-40 ${
+            outOfFares && !submitting ? 'nudge' : ''
+          }`}
+        >
+          {submitting
+            ? 'Clocking out…'
+            : order.length === 0
+              ? 'End shift'
+              : `End shift · $${live.earnings}`}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => void endShift()}
-        disabled={order.length === 0 || submitting}
-        className="h-12 shrink-0 rounded-full bg-cab text-base font-extrabold text-ink active:bg-cab-deep disabled:opacity-40"
-      >
-        {submitting ? 'Clocking out…' : 'End shift'}
-      </button>
     </main>
   );
 };

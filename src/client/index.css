@@ -48,8 +48,44 @@ button {
   animation: receipt-in 260ms ease-out both;
 }
 
+/* A quick bounce when a number or stop changes. */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pop {
+  animation: pop 220ms ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A gentle pulse on End shift once no other fare fits. */
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 194 51 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgb(255 194 51 / 0);
+  }
+}
+
+.nudge {
+  animation: nudge 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .receipt-in {
+  .receipt-in,
+  .pop,
+  .nudge {
     animation: none;
   }
 }
