@@ -122,7 +122,8 @@ api.post('/comment', async (c) => {
           text: commentText(
             generatePuzzle(date),
             shift.result,
-            shift.streak.current
+            // The streak is today's; on an archive post it would mislead.
+            date === todayUtc() ? shift.streak.current : 0
           ),
           runAs: 'USER',
         });

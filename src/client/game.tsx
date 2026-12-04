@@ -16,6 +16,7 @@ import {
   puzzleNumber,
   shareLine,
   shortDate,
+  todayUtc,
 } from '../shared/onefare';
 
 const fareCost = (from: Cell, fare: Fare): number =>
@@ -160,7 +161,8 @@ export const App = () => {
       puzzle.best.earnings,
       shift.result.fuelUsed,
       puzzle.fuel,
-      shift.saved ? shift.streak.current : 0
+      // The streak is today's; on an archive post it would mislead.
+      shift.saved && puzzle.date === todayUtc() ? shift.streak.current : 0
     );
     try {
       await navigator.clipboard.writeText(line);
